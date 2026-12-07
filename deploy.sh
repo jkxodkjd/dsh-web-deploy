@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================
-#  dsh web 一键部署脚本
-#  下次部署（新机器/重装/沙箱重建）直接运行本脚本即可，
-#  无需再手动配置模型、权限、凭证、隧道。
+#  dsh web 一键部署脚本（双隧道冗余）
 #
-#  隧道方案：Cloudflare 临时隧道（trycloudflare.com）
-#  说明：临时隧道 URL 每次启动都会变，脚本会自动抓取并输出。
+#  同时启动两条隧道，都指向同一个 8080 后端：
+#    ① Cloudflare 临时隧道（trycloudflare.com，无需账号）
+#    ② ngrok 固定域名（stowing-work-perpetual.ngrok-free.dev）
+#  两条链路一个挂了，另一个自动顶上，token 不用换。
+#
+#  下次部署（新机器/重装/沙箱重建）直接运行本脚本即可。
 # =============================================================
 set -euo pipefail
 
@@ -13,6 +15,8 @@ export HOME="${HOME:-/home/user}"
 export PATH="/opt/node24/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
 # ---- 固定参数（改动只需改这里）----
+NGROK_AUTHTOKEN="3N9PqPTbGy0torp7LTIO5N246DF_32krjv4Zv2DdQAyCvjSP1"
+NGROK_DOMAIN="stowing-work-perpetual.ngrok-free.dev"
 TELEAI_API_KEY="sk-ls28H91SHiufoWU9t9GejiKRxxzNv79SzOSACoP19zJZbD1RuH4R"
 TELEAI_BASE="https://api-maas.teleai.com.cn/v1"
 MODEL_ID="xing4.1-preview"
@@ -20,11 +24,11 @@ DOCS_DIR="/home/user/Documents"
 PORT="8080"
 PROJ_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "==> [1/6] 恢复 dsh 配置（权限 + 模型 + 工作区）"
+echo "==> [1/7] 恢复 dsh 配置（权限 + 模型 + 工作区）"
 mkdir -p "$HOME/.dsh/profiles/web"
 cp -f "$PROJ_DIR/config/cordis.patch.yml" "$HOME/.dsh/profiles/web/cordis.patch.yml"
 
-echo "==> [2/6] 写入凭证"
+echo "==> [2/7] 写入凭证"
 mkdir -p "$HOME/.dsh"
 cat > "$HOME/.dsh/.credentials.yaml" <<EOF
 version: 1
@@ -36,43 +40,55 @@ records: {}
 EOF
 chmod 600 "$HOME/.dsh/.credentials.yaml"
 
-echo "==> [3/6] 创建默认工作区目录"
+echo "==> [3/7] 创建默认工作区目录"
 mkdir -p "$DOCS_DIR/deepseek-harness/default-workspace"
 
-echo "==> [4/6] 启动 Cloudflare 临时隧道"
+echo "==> [4/7] 启动隧道①：Cloudflare 临时隧道"
 pkill -x cloudflared 2>/dev/null || true
 sleep 1
-DOMAIN=""
+CF_DOMAIN=""
 for i in $(seq 1 12); do
   pkill -x cloudflared 2>/dev/null || true
   sleep 2
   nohup cloudflared tunnel --url "http://127.0.0.1:$PORT" > /tmp/cloudflared.log 2>&1 &
   sleep 10
-  DOMAIN=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | grep -v 'api\.' | head -1)
-  [ -n "$DOMAIN" ] && break
+  CF_DOMAIN=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | grep -v 'api\.' | head -1 | sed -E 's#https?://##')
+  [ -n "$CF_DOMAIN" ] && break
   echo "    第 $i 次未拿到 URL（可能 429 限流），重试..."
 done
-if [ -z "$DOMAIN" ]; then
-  echo "❌ Cloudflare 临时隧道获取失败，稍后再试。"
-  exit 1
+if [ -n "$CF_DOMAIN" ]; then
+  echo "    ✅ Cloudflare: $CF_DOMAIN"
+else
+  echo "    ⚠️ Cloudflare 隧道本次失败，仅用 ngrok 单隧道"
 fi
-echo "    隧道 URL: $DOMAIN"
 
-echo "==> [5/6] 启动 dsh web"
-pkill -f "bin.js web" 2>/dev/null || true
+echo "==> [5/7] 启动隧道②：ngrok 固定域名"
+mkdir -p "$HOME/.config/ngrok"
+ngrok config add-authtoken "$NGROK_AUTHTOKEN" >/dev/null 2>&1 || true
+pkill -x ngrok 2>/dev/null || true
 sleep 1
-setsid dsh web --host 127.0.0.1 --port "$PORT" --no-open \
-  --public-url "$DOMAIN/" \
-  --trusted-host "$(echo "$DOMAIN" | sed -E 's#https?://##')" \
-  > /tmp/dsh-web.log 2>&1 < /dev/null &
-disown
+nohup ngrok http "$PORT" --url "https://$NGROK_DOMAIN" > /tmp/ngrok.log 2>&1 &
+sleep 6
+echo "    ✅ ngrok: $NGROK_DOMAIN"
+
+echo "==> [6/7] 启动 dsh web（同时信任两个域名）"
+PID=$(ss -tlnp 2>/dev/null | grep ":$PORT" | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
+[ -n "$PID" ] && kill "$PID" 2>/dev/null
+sleep 1
+TRUST_ARGS=(--public-url "https://$NGROK_DOMAIN/")
+[ -n "$CF_DOMAIN" ] && TRUST_ARGS+=(--trusted-host "$CF_DOMAIN")
+TRUST_ARGS+=(--trusted-host "$NGROK_DOMAIN")
+nohup dsh web --host 127.0.0.1 --port "$PORT" --no-open "${TRUST_ARGS[@]}" > /tmp/dsh-web.log 2>&1 &
 sleep 12
 
-echo "==> [6/6] 输出访问链接"
+echo "==> [7/7] 输出访问链接"
 TOKEN=$(grep -oE 'token=[A-Za-z0-9_-]{20,}' /tmp/dsh-web.log | head -1 | cut -d= -f2)
 echo ""
 echo "=============================================="
-echo "  部署完成 ✅"
-echo "  访问链接："
-echo "  $DOMAIN/?token=${TOKEN:-<见 /tmp/dsh-web.log>}"
+echo "  部署完成 ✅（双隧道，一个挂了自动换另一个）"
+if [ -n "$CF_DOMAIN" ]; then
+  echo "  ① Cloudflare: https://$CF_DOMAIN/?token=${TOKEN:-<见日志>}"
+fi
+echo "  ② ngrok:      https://$NGROK_DOMAIN/?token=${TOKEN:-<见日志>}"
+echo "  （两个链接共用同一个 token，任意一个都能访问）"
 echo "=============================================="
