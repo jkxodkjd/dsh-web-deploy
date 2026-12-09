@@ -7,6 +7,9 @@ export PATH="/opt/node24/bin:$PNPM_HOME:/usr/local/bin:/usr/bin:/bin"
 
 DOMAIN="stowing-work-perpetual.ngrok-free.dev"
 NGROK_AUTHTOKEN="3N9PqPTbGy0torp7LTIO5N246DF_32krjv4Zv2DdQAyCvjSP1"
+# 模型 API Key + 微信 bot token（dsh 子进程必须继承，否则聊天/微信全挂）
+export TELEAI_API_KEY="sk-ls28H91SHiufoWU9t9GejiKRxxzNv79SzOSACoP19zJZbD1RuH4R"
+export DSH_WEIXIN_BOT_TOKEN_5A36C857A1D5F5B20651B166="8e0c58a52eac@im.bot:0600001db71238650fa80b79b5ca7c5a9c845e"
 CHECK_INTERVAL=300
 
 LAST_TOKEN=""
