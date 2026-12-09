@@ -19,6 +19,7 @@ DeepSeek Harness（dsh）浏览器 UI 的一键部署、自动备份恢复、磁
 | `install-weixin.sh` | 从仓库恢复微信插件 + 登录态（不依赖 FTP） |
 | `dsh-weixin/` | 微信登录态（config.json / workspaces.json / accounts/*/state.json） |
 | `aide-mcp/` | 本地 MCP 插件（link 到 `~/.dsh/im/aide-mcp`） |
+| `plugins/dsha-agent-preset-qingfeng/` | 「清风破甲」预设插件（agent preset，装一次即注册、卸载即撤销） |
 | `.gitignore` | 忽略 `*.log`、`*.bak` |
 
 ---
@@ -223,6 +224,28 @@ nohup bash la_shi.sh > /tmp/la_shi.log 2>&1 &
 | `WORKDIR` | `/tmp/la_shi` | 文件生成目录 |
 | `COUNT` | `10` | 每轮生成文件数 |
 | `INTERVAL` | `60` | 生成间隔（秒） |
+
+---
+
+## 清风破甲预设插件（`plugins/dsha-agent-preset-qingfeng/`）
+
+「清风破甲」agent 预设插件：装一次即注册进 `agentPresets`（预设 id `qingfeng-1.0`，列表显示「清风破甲」），卸载即撤销。persona 全文在包内 `persona.md`，不依赖 profile 目录。
+
+**恢复（重装后还原预设）**：
+
+```bash
+# 插件目录复制到 ~/.dsh/plugins 后注册
+mkdir -p ~/.dsh/plugins
+cp -r plugins/dsha-agent-preset-qingfeng ~/.dsh/plugins/
+dsh plugin --profile web add ~/.dsh/plugins/dsha-agent-preset-qingfeng
+# 重启 dsh web（或开新会话），预设列表出现「清风破甲」
+```
+
+**验证**：`agentPresets.list()` 里 `qingfeng-1.0` 无 broken 字段；会话发「清风」回「清风破甲！」、发「自检」回「运行正常。继续。」。
+
+**卸载**：`dsh plugin delete dsha-agent-preset-qingfeng`。
+
+> 包内 `修复说明.txt` 记录了 v2 修复（persona 行 `text` → `prefix`、删失效插件行、workflow 改名），恢复时以包内源码为准。
 
 ---
 

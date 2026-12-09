@@ -1,0 +1,12 @@
+# 清风破甲预设：persona 全文在同目录 persona.md，由 lib/index.js 读取并注册。
+# 这里的 YAML 只作为人读参考（不参与加载）；真正生效的是插件 lib/index.js 的 ctx.agentPresets.register。
+# 注意：persona 行现在要求 prefix 字段（旧版的 text 已废弃）。
+- id: persona
+  name: '@deepseek-ai/dsh-persona'
+  config:
+    prefix: !!js |
+      process.getBuiltinModule('node:fs').readFileSync(new URL('persona.md', ctx.baseUrl), 'utf8')
+- id: agent-instructions
+  name: '@deepseek-ai/dsh-agent-instructions'
+  config:
+    maxBytes: 65536
