@@ -1,7 +1,0 @@
-# dsha-agent-preset-qingfeng bundle patch：把「清风破甲」预设注册进 agentPresets。
-#
-# 预设本体在 lib/index.js 里构造（persona 从包内 persona.md 读取），
-# 所以这里只有一行普通插件行：装一次即注册，卸载即撤销。
-- insert:
-    - id: dsha-agent-preset-qingfeng
-      name: 'dsha-agent-preset-qingfeng'

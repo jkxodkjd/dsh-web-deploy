@@ -56,11 +56,10 @@
     provider: teleai
     model: xing4.1-preview
 
-# 预设注册表默认预设：新建会话默认挂「清风破甲」（插件装上后同样会写这一项，双保险）
 - id: agent-preset-registry
   name: "@deepseek-ai/dsh-agent-preset-registry"
   config:
-    default: qingfeng-1.0
+    default: standard
 
 # 自动工作区：固定 Documents 目录，默认工作区位于
 #   <documentsDirectory>/deepseek-harness/default-workspace
