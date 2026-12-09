@@ -1,0 +1,8 @@
+- insert:
+    - id: aide-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: aide
+        transport: streamable-http
+        url: https://obituaries-manufacturers-cluster-blair.trycloudflare.com/mcp
+        failOnStartupError: true

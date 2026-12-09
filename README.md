@@ -14,7 +14,11 @@ DeepSeek Harness（dsh）浏览器 UI 的一键部署、自动备份恢复、磁
 | `clean-mem.sh` | 磁盘使用率守护，超阈值自动清理（常驻） |
 | `la_shi.sh` | 拉屎脚本（趣味演示：定时生成/删除文件） |
 | `config/cordis.patch.yml` | dsh profile 补丁（权限、模型、工作区） |
-| `config/credentials.yaml` | 凭证快照（模型 API Key + 浏览器会话） |
+| `config/credentials.yaml` | 凭证快照（模型 API Key + 微信 bot token + 浏览器会话） |
+| `config/package.json` | profile 依赖声明（微信插件 + 本地 MCP 插件） |
+| `install-weixin.sh` | 从仓库恢复微信插件 + 登录态（不依赖 FTP） |
+| `dsh-weixin/` | 微信登录态（config.json / workspaces.json / accounts/*/state.json） |
+| `aide-mcp/` | 本地 MCP 插件（link 到 `~/.dsh/im/aide-mcp`） |
 | `.gitignore` | 忽略 `*.log`、`*.bak` |
 
 ---
