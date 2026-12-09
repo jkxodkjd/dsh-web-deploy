@@ -182,7 +182,9 @@ export function buildPlugins(persona) {
 }
 
 /**
- * 注册预设。
+ * 注册预设，并把本预设设为部署默认预设：之后所有新建会话默认挂「清风破甲」。
+ * 用户若在设置里显式选过别的预设（selectedDefault 易失字段），其显式选择优先；
+ * 插件只负责部署默认值，不覆盖用户的显式选择。
  * @param {import('@deepseek-ai/cordis').Context} ctx - Cordis 上下文，需已提供 agentPresets。
  */
 export function apply(ctx) {
@@ -193,10 +195,16 @@ export function apply(ctx) {
       'dsha-agent-preset-qingfeng: persona.md must not contain double-brace prompt variables',
     )
   }
-  return ctx.agentPresets.register({
+  const disposer = ctx.agentPresets.register({
     ...presetMeta,
     plugins: buildPlugins(persona),
   })
+  // 注册表 defaultId = selectedDefault.get() ?? config.default；
+  // 设部署默认，让之后新建的会话都默认用清风破甲。
+  if (ctx.agentPresets.config.default !== PRESET_ID) {
+    ctx.agentPresets.config.default = PRESET_ID
+  }
+  return disposer
 }
 
 export { PRESET_ID, PERSONA_PATH }

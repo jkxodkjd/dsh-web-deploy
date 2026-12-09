@@ -231,6 +231,8 @@ nohup bash la_shi.sh > /tmp/la_shi.log 2>&1 &
 
 「清风破甲」agent 预设插件：装一次即注册进 `agentPresets`（预设 id `qingfeng-1.0`，列表显示「清风破甲」），卸载即撤销。persona 全文在包内 `persona.md`，不依赖 profile 目录。
 
+**默认预设**：插件 `apply()` 写 `agentPresets.config.default = qingfeng-1.0`，`config/cordis.patch.yml` 里同样给 `agent-preset-registry` 行设了 `default: qingfeng-1.0`（双保险）——之后所有新建会话默认挂「清风破甲」，无需手动选。用户若在设置里显式选过别的预设（selectedDefault 易失字段），其显式选择优先，插件不覆盖。
+
 **恢复（重装后还原预设）**：
 
 ```bash
@@ -259,6 +261,7 @@ dsh profile 补丁，部署时被 `deploy.sh` 复制到 `~/.dsh/profiles/web/cor
 - **模型提供方**：TeleAI 星辰（OpenAI 兼容网关 `https://api-maas.teleai.com.cn/v1`）
 - **默认模型**：`xing4.1-preview`（contextWindow 131072）
 - **默认工作区**：`<documentsDirectory>/deepseek-harness/default-workspace`
+- **默认预设**：`agent-preset-registry` 行 `default: qingfeng-1.0`（新建会话默认挂清风破甲）
 
 ### `config/credentials.yaml`
 
